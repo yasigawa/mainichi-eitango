@@ -1,0 +1,169 @@
+# [学年 文] ごとに6文で1組。同じ組の文どうしが6択の選択肢になるので、必ず6文以上、意味が重ならないように書く
+[1 文]
+I play tennis every day.=私は毎日テニスをします。
+I played tennis yesterday.=私は昨日テニスをしました。
+I am playing tennis now.=私は今テニスをしています。
+I can play tennis well.=私は上手にテニスができます。
+I don't play tennis.=私はテニスをしません。
+I want to play tennis.=私はテニスがしたいです。
+[1 文]
+Do you like music?=あなたは音楽が好きですか。
+Does she like music?=彼女は音楽が好きですか。
+What music do you like?=あなたはどんな音楽が好きですか。
+Why do you like music?=あなたはなぜ音楽が好きなのですか。
+Who likes music?=だれが音楽を好きですか。
+She doesn't like music.=彼女は音楽が好きではありません。
+[1 文]
+This is my bag.=これは私のかばんです。
+That is my bag.=あれは私のかばんです。
+Is this your bag?=これはあなたのかばんですか。
+Whose bag is this?=これはだれのかばんですか。
+This is not my bag.=これは私のかばんではありません。
+Where is my bag?=私のかばんはどこにありますか。
+[1 文]
+He goes to school by bus.=彼はバスで学校に行きます。
+He goes to school by bike.=彼は自転車で学校に行きます。
+He walks to school.=彼は歩いて学校に行きます。
+How does he go to school?=彼はどうやって学校に行きますか。
+What time does he go to school?=彼は何時に学校に行きますか。
+He went to school by bus.=彼はバスで学校に行きました。
+[1 文]
+What time is it?=何時ですか。
+What day is it today?=今日は何曜日ですか。
+How old are you?=あなたは何歳ですか。
+How many books do you have?=あなたは本を何冊持っていますか。
+How much is this book?=この本はいくらですか。
+When is your birthday?=あなたの誕生日はいつですか。
+[1 文]
+Open the window.=窓を開けなさい。
+Don't open the window.=窓を開けてはいけません。
+Please open the window.=どうぞ窓を開けてください。
+Let's open the window.=窓を開けましょう。
+Can you open the window?=窓を開けてくれますか。
+Who opened the window?=だれが窓を開けましたか。
+[1 文]
+What are you doing?=あなたは何をしているのですか。
+What did you do yesterday?=あなたは昨日何をしましたか。
+What do you do on Sundays?=あなたは日曜日に何をしますか。
+Where did you go yesterday?=あなたは昨日どこへ行きましたか。
+Who did you meet yesterday?=あなたは昨日だれに会いましたか。
+When did you do your homework?=あなたはいつ宿題をしましたか。
+[1 文]
+My sister was in the kitchen.=姉は台所にいました。
+My sister is in the kitchen.=姉は台所にいます。
+My sister is cooking in the kitchen.=姉は台所で料理をしています。
+My sister was not in the kitchen.=姉は台所にいませんでした。
+Was your sister in the kitchen?=あなたのお姉さんは台所にいましたか。
+Is your sister in the kitchen?=あなたのお姉さんは台所にいますか。
+[2 文]
+I am going to visit Kyoto.=私は京都を訪れるつもりです。
+I visited Kyoto last year.=私は去年京都を訪れました。
+I want to visit Kyoto someday.=私はいつか京都を訪れたいです。
+I enjoyed visiting Kyoto.=私は京都を訪れて楽しみました。
+I have to visit Kyoto tomorrow.=私は明日京都を訪れなければなりません。
+I was visiting Kyoto then.=私はそのとき京都を訪れていました。
+[2 文]
+You must finish the work.=あなたはその仕事を終えなければなりません。
+You must not finish the work.=あなたはその仕事を終えてはいけません。
+You don't have to finish the work.=あなたはその仕事を終える必要はありません。
+You should finish the work.=あなたはその仕事を終えるべきです。
+You may finish the work.=あなたはその仕事を終えてもよいです。
+You will finish the work soon.=あなたはもうすぐその仕事を終えるでしょう。
+[2 文]
+Ken is taller than Tom.=ケンはトムより背が高いです。
+Tom is taller than Ken.=トムはケンより背が高いです。
+Ken is as tall as Tom.=ケンはトムと同じくらいの背の高さです。
+Ken is not as tall as Tom.=ケンはトムほど背が高くありません。
+Ken is the tallest in his class.=ケンはクラスでいちばん背が高いです。
+Who is taller, Ken or Tom?=ケンとトムでは、どちらが背が高いですか。
+[2 文]
+There is a library near my house.=私の家の近くに図書館があります。
+There are two libraries near my house.=私の家の近くに図書館が2つあります。
+There was a library near my house.=私の家の近くに図書館がありました。
+There is no library near my house.=私の家の近くに図書館はありません。
+Is there a library near your house?=あなたの家の近くに図書館はありますか。
+How many libraries are there near your house?=あなたの家の近くに図書館はいくつありますか。
+[2 文]
+If it rains, I will stay home.=もし雨が降ったら、私は家にいます。
+I stayed home because it rained.=雨が降ったので、私は家にいました。
+When it rained, I was at home.=雨が降ったとき、私は家にいました。
+I think that it will rain.=私は雨が降ると思います。
+I went out, but it rained.=私は外出しましたが、雨が降りました。
+Come home before it rains.=雨が降る前に帰って来なさい。
+[2 文]
+I have something to drink.=私は何か飲むものを持っています。
+I want something to drink.=私は何か飲むものがほしいです。
+I have nothing to drink.=私は飲むものを何も持っていません。
+I stopped to drink water.=私は水を飲むために立ち止まりました。
+I went home to drink water.=私は水を飲むために家に帰りました。
+Do you have anything to drink?=あなたは何か飲むものを持っていますか。
+[2 文]
+This room is cleaned every day.=この部屋は毎日そうじされます。
+This room was cleaned yesterday.=この部屋は昨日そうじされました。
+This room was cleaned by Yumi.=この部屋はユミによってそうじされました。
+This room is not cleaned on Sundays.=この部屋は日曜日にはそうじされません。
+Is this room cleaned every day?=この部屋は毎日そうじされますか。
+Yumi cleans this room every day.=ユミは毎日この部屋をそうじします。
+[2 文]
+My father gave me a watch.=父は私に腕時計をくれました。
+I gave my father a watch.=私は父に腕時計をあげました。
+My father bought me a watch.=父は私に腕時計を買ってくれました。
+My father showed me a watch.=父は私に腕時計を見せてくれました。
+My father will give me a watch.=父は私に腕時計をくれるでしょう。
+My father has a nice watch.=父はすてきな腕時計を持っています。
+[3 文]
+I have lived here for ten years.=私はここに10年間住んでいます。
+I lived here ten years ago.=私は10年前ここに住んでいました。
+I have never lived here.=私はここに一度も住んだことがありません。
+How long have you lived here?=あなたはどのくらいここに住んでいますか。
+Have you ever lived here?=あなたは今までにここに住んだことがありますか。
+I will live here next year.=私は来年ここに住む予定です。
+[3 文]
+I have just finished my homework.=私はちょうど宿題を終えたところです。
+I have not finished my homework yet.=私はまだ宿題を終えていません。
+Have you finished your homework yet?=あなたはもう宿題を終えましたか。
+I must finish my homework today.=私は今日宿題を終えなければなりません。
+I have been doing my homework since noon.=私は正午からずっと宿題をしています。
+I was doing my homework then.=私はそのとき宿題をしていました。
+[3 文]
+I know the boy who is singing.=私は歌っている少年を知っています。
+I know the song that he is singing.=私は彼が歌っている歌を知っています。
+I know why he is singing.=私は彼がなぜ歌っているのか知っています。
+I know where he is singing.=私は彼がどこで歌っているのか知っています。
+I don't know what he is singing.=私は彼が何を歌っているのか知りません。
+I know that he can sing well.=私は彼が上手に歌えることを知っています。
+[3 文]
+I want you to help me.=私はあなたに手伝ってほしいです。
+I want to help you.=私はあなたを手伝いたいです。
+I asked him to help me.=私は彼に手伝ってくれるように頼みました。
+He asked me to help him.=彼は私に手伝ってくれるように頼みました。
+He helped me carry the box.=彼は私が箱を運ぶのを手伝ってくれました。
+I told him to help you.=私は彼にあなたを手伝うように言いました。
+[3 文]
+It is important to learn English.=英語を学ぶことは重要です。
+It is difficult for me to learn English.=私にとって英語を学ぶことは難しいです。
+I am too busy to learn English.=私は忙しすぎて英語を学べません。
+I learned how to teach English.=私は英語の教え方を学びました。
+She is old enough to learn English.=彼女は英語を学べる年齢です。
+English is learned all over the world.=英語は世界中で学ばれています。
+[3 文]
+If I had time, I could go with you.=もし時間があれば、あなたと一緒に行けるのに。
+I wish I had more time.=もっと時間があればいいのに。
+If I have time, I will go with you.=もし時間があれば、あなたと一緒に行きます。
+I had no time to go with you.=あなたと一緒に行く時間がありませんでした。
+I was so busy that I could not go with you.=とても忙しかったので、あなたと一緒に行けませんでした。
+I am glad that I went with you.=あなたと一緒に行けてうれしいです。
+[3 文]
+This is a book written by my uncle.=これはおじによって書かれた本です。
+This is the book that I bought yesterday.=これは私が昨日買った本です。
+This is a book which has many pictures.=これは写真がたくさんのっている本です。
+This book is written in easy English.=この本はやさしい英語で書かれています。
+The man reading a book is my uncle.=本を読んでいる男性は私のおじです。
+My uncle has written many books.=おじは多くの本を書いてきました。
+[3 文]
+The news made her happy.=その知らせは彼女を喜ばせました。
+The news made her sad.=その知らせは彼女を悲しませました。
+She was surprised at the news.=彼女はその知らせに驚きました。
+She let me know the news.=彼女は私にその知らせを教えてくれました。
+She has already heard the news.=彼女はすでにその知らせを聞きました。
+She looked happy to hear the news.=彼女はその知らせを聞いてうれしそうでした。

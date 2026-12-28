@@ -1,0 +1,96 @@
+package jp.eitango
+
+import kotlin.random.Random
+
+enum class Kind(val label: String) { WORD("単語"), IDIOM("熟語"), SENTENCE("文"), QA("英問英答") }
+
+/** level は学年（4=発展）。answer は英問英答の答え。group は同じ見出しの下にある語・文のまとまり */
+data class Entry(val en: String, val ja: String, val level: Int, val pos: String, val group: Int = 0, val answer: String = "") {
+    val kind = when (pos) { "熟語" -> Kind.IDIOM; "文" -> Kind.SENTENCE; "応答" -> Kind.QA; else -> Kind.WORD }
+    /** 文を扱う問題。選択肢は同じ組の中から選ぶ */
+    val isLong get() = kind == Kind.SENTENCE || kind == Kind.QA
+    val body get() = if (kind == Kind.QA) "→ $answer\n$ja" else ja
+
+    /** 意味を1つずつに分けたもの。同じ意味の語を選択肢に並べないために使う */
+    val meanings: Set<String> =
+        if (kind == Kind.QA) setOf(answer)
+        else if (kind == Kind.SENTENCE) setOf(ja)
+        else ja.replace(Regex("\\(.*?\\)"), "").split("、").map { it.replace("〜", "").trim() }.toSet()
+}
+
+data class Stat(val correct: Int = 0, val wrong: Int = 0, val streak: Int = 0, val weak: Boolean = false, val lastSeen: Long = 0) {
+    val learned get() = streak >= GRADUATE
+    fun answered(ok: Boolean, now: Long): Stat {
+        val s = if (ok) streak + 1 else 0
+        return Stat(
+            correct + if (ok) 1 else 0,
+            wrong + if (ok) 0 else 1,
+            s,
+            if (ok) weak && s < GRADUATE else true,
+            now,
+        )
+    }
+    companion object { const val GRADUATE = 3 }
+}
+
+enum class Dir(val label: String) { E2J("英語→日本語"), J2E("日本語→英語"), MIX("両方") }
+
+data class Question(val entry: Entry, val e2j: Boolean, val choices: List<Entry>) {
+    val prompt get() = if (e2j) entry.en else entry.ja
+    val isQa get() = entry.kind == Kind.QA
+    fun label(c: Entry) = if (isQa) c.answer else if (e2j) c.ja else c.en
+}
+
+object Logic {
+    fun parse(text: String): List<Entry> {
+        var level = 0
+        var pos = ""
+        var group = 0
+        val out = mutableListOf<Entry>()
+        for (raw in text.lines()) {
+            val line = raw.trim().removePrefix("\uFEFF")
+            if (line.isEmpty() || line.startsWith("#")) continue
+            if (line.startsWith("[")) {
+                val (l, p) = line.trim('[', ']').split(" ")
+                level = l.toInt(); pos = p; group++
+            } else {
+                val p = line.split("=").map { it.trim() }
+                out += Entry(p[0], p.last(), level, pos, group, if (p.size == 3) p[1] else "")
+            }
+        }
+        return out
+    }
+
+    /** 読み上げ用に「〜」などの記号を除く */
+    fun speech(en: String) = en.replace("〜", " ").replace("...", " ").replace(Regex("\\(.*?\\)"), "").replace(Regex(" +"), " ").trim()
+
+    fun passLine(total: Int, percent: Int) = (total * percent + 99) / 100
+
+    fun question(e: Entry, all: List<Entry>, dir: Dir, rnd: Random): Question {
+        val used = e.meanings.toMutableSet()
+        val picks = mutableListOf<Entry>()
+        val same = all.filter { it.pos == e.pos && (!e.isLong || it.group == e.group) }.shuffled(rnd)
+        val rest = all.filter { it.pos != e.pos && it.kind == e.kind }.shuffled(rnd)
+        for (c in same + rest) {
+            if (picks.size == 5) break
+            if (c.en == e.en || c.meanings.any { it in used }) continue
+            picks += c
+            used += c.meanings
+        }
+        val e2j = e.kind == Kind.QA || when (dir) { Dir.E2J -> true; Dir.J2E -> false; Dir.MIX -> rnd.nextBoolean() }
+        return Question(e, e2j, (picks + e).shuffled(rnd))
+    }
+
+    /** 今日のテスト: 苦手3割・復習4割・新出3割。足りない分はほかから補う。avoid は直前のテストの語 */
+    fun daily(pool: List<Entry>, stats: Map<String, Stat>, n: Int, avoid: Set<String>, rnd: Random): List<Entry> {
+        val (old, fresh) = pool.shuffled(rnd).partition { it.en in avoid }
+        fun st(e: Entry) = stats[e.en]
+        val weak = fresh.filter { st(it)?.weak == true }.sortedBy { st(it)!!.lastSeen }
+        val review = fresh.filter { st(it)?.weak == false }.sortedBy { st(it)!!.lastSeen }
+        val new = fresh.filter { st(it) == null }.sortedBy { it.level }
+        val nWeak = n * 3 / 10
+        val nReview = n * 4 / 10
+        val first = weak.take(nWeak) + review.take(nReview) + new.take(n - nWeak - nReview)
+        return (first + new + review + weak + old).distinct().take(n).shuffled(rnd)
+    }
+}
