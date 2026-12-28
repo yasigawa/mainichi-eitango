@@ -2,6 +2,7 @@ package jp.eitango
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,6 +14,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,10 +54,13 @@ private enum class Hide(val label: String) { NONE("隠さない"), JA("日本語
 
     cards?.let { Cards(m, it, jaFirst = hide == Hide.EN) { cards = null }; return }
 
-    Page("単語帳", m::home) {
+    Page("単語帳", Pic.NOTEBOOK, m::home) {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            item {
-                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("さがす（英語・日本語）") })
+            item { Panel(gap = 6.dp) {
+                OutlinedTextField(
+                    query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("さがす（英語・日本語）") },
+                    shape = RoundedCornerShape(12.dp),
+                )
                 if (query.isBlank()) {
                     Choice("学年", grades, { it in levels }) { levels = levels.toggle(it) }
                     Choice("種類", kinds, { it == kind }) { kind = it }
@@ -61,26 +68,25 @@ private enum class Hide(val label: String) { NONE("隠さない"), JA("日本語
                 Choice("しぼりこみ", Show.entries.map { it to it.label }, { it == show }) { show = it }
                 Choice("隠す（押すと見える）", Hide.entries.map { it to it.label }, { it == hide }) { hide = it }
                 Note("${words.size}件")
-            }
+            } }
             items(words, key = { it.en }) { e ->
                 val open = hide == Hide.NONE || e.en in opened
-                Column(Modifier.clickable(enabled = hide != Hide.NONE) { opened = if (e.en in opened) opened - e.en else opened + e.en }) {
+                Panel(Modifier.clickable(enabled = hide != Hide.NONE) { opened = if (e.en in opened) opened - e.en else opened + e.en }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(if (open || hide != Hide.EN) e.en else "・・・・・", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(if (open || hide != Hide.EN) e.en else "・・・・・", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Navy)
                             Text(if (open || hide != Hide.JA) e.body else "・・・・・", fontSize = 16.sp)
                         }
                         if (open || hide != Hide.EN) Speak(m, e.en)
                         Star(m, e)
                     }
-                    HorizontalDivider()
                 }
             }
         }
         if (words.isEmpty()) Note("あてはまるものがありません")
         else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { Big("カードでめくる") { cards = words } }
-            Box(Modifier.weight(1f)) { Sub("${minOf(20, words.size)}問テスト") { m.start("単語帳テスト", words.shuffled().take(20), m.settings.dir) } }
+            Box(Modifier.weight(1f)) { Big("めくる", Pic.CARDS) { cards = words } }
+            Box(Modifier.weight(1f)) { Sub("${minOf(20, words.size)}問テスト", Pic.TEST) { m.start("単語帳テスト", words.shuffled().take(20), m.settings.dir) } }
         }
     }
 }
@@ -88,12 +94,12 @@ private enum class Hide(val label: String) { NONE("隠さない"), JA("日本語
 @Composable private fun Star(m: AppModel, e: Entry) {
     val on = e.en in m.stars
     TextButton({ m.toggleStar(e) }, contentPadding = PaddingValues(0.dp)) {
-        Text(if (on) "★" else "☆", fontSize = 24.sp, modifier = Modifier.semantics { contentDescription = if (on) "印を外す" else "印をつける" })
+        Text(if (on) "★" else "☆", fontSize = 26.sp, color = if (on) Color(0xFFE09A00) else Cream.edge, modifier = Modifier.semantics { contentDescription = if (on) "印を外す" else "印をつける" })
     }
 }
 
 /** 紙の単語カードのように、押すと裏返る */
-@Composable private fun Cards(m: AppModel, start: List<Entry>, jaFirst: Boolean, onClose: () -> Unit) = Page("カード", onClose) {
+@Composable private fun Cards(m: AppModel, start: List<Entry>, jaFirst: Boolean, onClose: () -> Unit) = Page("カード", Pic.CARDS, onClose) {
     BackHandler(onBack = onClose)
     var list by remember { mutableStateOf(start) }
     var i by remember { mutableIntStateOf(0) }
@@ -105,15 +111,17 @@ private enum class Hide(val label: String) { NONE("隠さない"), JA("日本語
         Text("${i + 1} / ${list.size}", fontSize = 16.sp)
         TextButton({ list = list.shuffled(); i = 0 }) { Text("順番をまぜる") }
     }
+    val card = RoundedCornerShape(20.dp)
     Column(
         Modifier.weight(1f).fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
+            .background(Cream.edge, card).padding(bottom = 5.dp)
+            .background(Brush.verticalGradient(listOf(Color.White, Cream.bottom)), card).border(2.dp, Cream.border, card).clip(card)
             .clickable { back = !back }.verticalScroll(rememberScrollState()).padding(20.dp),
         Arrangement.Center, Alignment.CenterHorizontally,
     ) {
         Text(
             if (english) e.en else e.body, fontSize = if (e.isLong) 26.sp else 38.sp, lineHeight = if (e.isLong) 36.sp else 48.sp,
-            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Navy,
         )
         Spacer(Modifier.height(16.dp))
         Note("押すと裏返る")
