@@ -72,7 +72,7 @@ enum class Pic(val file: String, val emoji: String) {
     CHARA_YET("chara_yet", "😤"), CHARA_PASS("chara_pass", "🎉"), CHARA_FAIL("chara_fail", "😢"),
     CHARA_PRACTICE("chara_practice", "💪"), CHARA_EMPTY("chara_empty", "😌"),
     CALENDAR("ic_calendar", "📅"), FLAME("ic_flame", "🔥"), TEST("ic_test", "📝"), LEARNED("ic_learned", "📙"),
-    NOTEBOOK("ic_notebook", "📚"), PRACTICE("ic_practice", "✏️"), WEAK("ic_weak", "🔍"), RECORD("ic_record", "🏆"),
+    NOTEBOOK("ic_notebook", "📚"), PRACTICE("ic_practice", "✏️"), SPELL("ic_spell", "🔤"), WEAK("ic_weak", "🔍"), RECORD("ic_record", "🏆"),
     SETTINGS("ic_settings", "⚙️"),
     PHONE_NG("ic_phone_ng", "📵"), GAME_NG("ic_game_ng", "🔒"), PHONE_OK("ic_phone_ok", "📱"), GAME_OK("ic_game_ok", "🎮"),
     SPEAKER("ic_speaker", "🔊"), CORRECT("ic_correct", "⭕"), WRONG("ic_wrong", "❌"),

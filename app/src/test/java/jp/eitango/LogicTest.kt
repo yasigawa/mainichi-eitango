@@ -39,6 +39,28 @@ class LogicTest {
         assertTrue(qa.groupBy { it.group }.values.all { g -> g.map { it.answer }.toSet().size == 6 })
     }
 
+    @Test fun spelling() {
+        assertEquals("icecream", Logic.letters("ice cream"))
+        assertEquals("ice _____", Logic.slots("ice cream", "ice"))
+        assertEquals("T-shirt", Logic.slots("T-shirt", "tshirt"))
+        val words = all.filter { it.canSpell }
+        assertTrue(words.all { it.kind == Kind.WORD } && words.size >= 2900)
+        for (e in words) {
+            // 画面のキーボードだけで打てて、打ち終わると元の語の形になる
+            val t = Logic.letters(e.en)
+            assertTrue(e.en, t.all { it in 'a'..'z' } && t.length <= 20)
+            assertEquals(e.en, Logic.slots(e.en, t))
+            assertNull(Logic.otherWord(e, t, all))
+            // 問題文に答えがそのまま出ていない
+            assertTrue(e.en, e.spellPrompt.isNotBlank())
+            assertFalse("${e.en}=${e.spellPrompt}", e.spellPrompt.contains(e.en, ignoreCase = true))
+        }
+        val a = Entry("big", "大きい", 1, "形容詞")
+        val b = Entry("large", "大きい、広い", 1, "形容詞")
+        assertEquals(b, Logic.otherWord(a, "large", listOf(a, b)))
+        assertNull(Logic.otherWord(a, "bigg", listOf(a, b)))
+    }
+
     @Test fun speechText() {
         assertEquals("look at", Logic.speech("look at 〜"))
         assertEquals("too to", Logic.speech("too 〜 to ..."))

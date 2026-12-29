@@ -15,7 +15,7 @@ import androidx.lifecycle.AndroidViewModel
 import java.time.LocalDate
 import kotlin.random.Random
 
-enum class Screen { HOME, QUIZ, RESULT, PRACTICE, RECORD, WEAK, NOTEBOOK, SETTINGS }
+enum class Screen { HOME, QUIZ, RESULT, PRACTICE, SPELL, RECORD, WEAK, NOTEBOOK, SETTINGS }
 
 data class Settings(
     val count: Int = 20,
@@ -41,9 +41,20 @@ data class Quiz(
     val chosen: Int? = null,
     /** 時間切れになる時刻（elapsedRealtime）。0=制限なし */
     val deadline: Long = 0,
+    /** スペルテストの出し方。null=選択肢の問題 */
+    val spell: Spell? = null,
+    /** 今の問題に正解したか */
+    val ok: Boolean = false,
+    /** スペルテストで打った答え */
+    val typed: String = "",
+    /** たまたまの正解なので、不正解として数えることにした */
+    val lucky: Boolean = false,
+    /** 今の問題に答える前の成績 */
+    val before: Stat = Stat(),
 ) {
     val isDaily get() = kind == Session.DAILY
     val current get() = questions[index]
+    val statKey get() = current.entry.let { if (spell != null) it.spellKey else it.en }
 }
 
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -93,8 +104,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun speakPrompt() {
-        val q = quiz?.current ?: return
-        if (settings.voice && q.e2j) speak(q.entry.en)
+        val quiz = quiz ?: return
+        val q = quiz.current
+        if (quiz.spell?.listen ?: (settings.voice && q.e2j)) speak(q.entry.en)
     }
 
     var stars by mutableStateOf(store.get("stars")?.split("\n")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()); private set
@@ -144,28 +156,69 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         speakPrompt()
     }
 
-    private fun newDeadline() = if (settings.limit == 0) 0 else SystemClock.elapsedRealtime() + settings.limit * 1000L
+    fun startSpell(kind: String, words: List<Entry>, spell: Spell) {
+        if (words.isEmpty()) return
+        quiz = Quiz(kind, LocalDate.now().toString(), words.map { Question(it, false, emptyList()) }, deadline = newDeadline(true), spell = spell)
+        screen = Screen.QUIZ
+        speakPrompt()
+    }
+
+    /** 間違えた問題だけを、同じ出し方でもう一度 */
+    fun review() {
+        val q = quiz ?: return
+        val words = q.missed.shuffled()
+        if (q.spell != null) startSpell("スペルの復習", words, q.spell) else start("間違いの復習", words, settings.dir)
+    }
+
+    /** スペルは打つ時間がかかるので2倍にする */
+    private fun newDeadline(spell: Boolean = false) =
+        if (settings.limit == 0) 0 else SystemClock.elapsedRealtime() + settings.limit * if (spell) 2000L else 1000L
 
     fun answer(i: Int) {
+        val q = quiz?.current ?: return
+        judge(i, i >= 0 && q.choices[i].en == q.entry.en)
+    }
+
+    fun answerSpell(typed: String) {
+        val q = quiz?.current ?: return
+        judge(0, typed == Logic.letters(q.entry.en), typed)
+    }
+
+    private fun judge(chosen: Int, ok: Boolean, typed: String = "") {
         val q = quiz ?: return
         if (q.chosen != null) return
         val e = q.current.entry
-        val ok = i >= 0 && q.current.choices[i].en == e.en
-        val s = (stats[e.en] ?: Stat()).answered(ok, System.currentTimeMillis())
+        val before = stats[q.statKey] ?: Stat()
         play(if (ok) R.raw.correct else R.raw.wrong)
-        store.saveStat(e.en, s)
-        stats = stats + (e.en to s)
+        saveStat(q.statKey, before.answered(ok, System.currentTimeMillis()))
         if (settings.voice) {
             if (q.current.isQa) speak(e.answer, after = true) else if (!q.current.e2j) speak(e.en, after = true)
         }
-        quiz = q.copy(chosen = i, correct = q.correct + if (ok) 1 else 0, missed = if (ok) q.missed else q.missed + e)
+        quiz = q.copy(chosen = chosen, ok = ok, typed = typed, lucky = false, before = before, correct = q.correct + if (ok) 1 else 0, missed = if (ok) q.missed else q.missed + e)
+    }
+
+    private fun saveStat(key: String, s: Stat) {
+        store.saveStat(key, s)
+        stats = stats + (key to s)
+    }
+
+    /** たまたまの正解を不正解として数え直す。もう一度呼ぶと正解に戻る */
+    fun toggleLucky() {
+        val q = quiz ?: return
+        if (q.chosen == null || !q.ok && !q.lucky) return
+        val ok = q.lucky
+        saveStat(q.statKey, q.before.answered(ok, System.currentTimeMillis()))
+        quiz = q.copy(
+            ok = ok, lucky = !ok, correct = q.correct + if (ok) 1 else -1,
+            missed = if (ok) q.missed.dropLast(1) else q.missed + q.current.entry,
+        )
     }
 
     fun next() {
         val q = quiz ?: return
         if (q.chosen == null) return
         if (q.index + 1 < q.questions.size) {
-            quiz = q.copy(index = q.index + 1, chosen = null, deadline = newDeadline())
+            quiz = q.copy(index = q.index + 1, chosen = null, deadline = newDeadline(q.spell != null))
             speakPrompt()
             return
         }

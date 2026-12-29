@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -87,6 +88,7 @@ import java.time.YearMonth
             Note("覚えた単語 ${m.wordsLearned} / ${m.wordGoal}語（中学卒業までの目標）")
         }
         Sub("単語帳", Pic.NOTEBOOK) { m.screen = Screen.NOTEBOOK }
+        Sub("スペルテスト", Pic.SPELL) { m.screen = Screen.SPELL }
         Sub("自由に練習", Pic.PRACTICE) { m.screen = Screen.PRACTICE }
         Sub("苦手な単語・文（${m.weakWords.size}）", Pic.WEAK) { m.screen = Screen.WEAK }
         Sub("記録を見る", Pic.RECORD) { m.screen = Screen.RECORD }
@@ -103,6 +105,12 @@ import java.time.YearMonth
     val q = quiz.current
     val done = quiz.chosen != null
     val sentence = q.entry.isLong
+    val spell = quiz.spell
+    val target = Logic.letters(q.entry.en)
+    // 最初の文字を見せるときは、打ってある状態から始める
+    val start = if (spell?.hint == Hint.FIRST) target.take(1) else ""
+    var typed by rememberSaveable(quiz.index) { mutableStateOf(start) }
+    var notice by remember(quiz.index) { mutableStateOf("") }
     var left by remember(quiz.deadline) { mutableLongStateOf((quiz.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0)) }
     if (quiz.deadline > 0 && !done) LaunchedEffect(quiz.deadline) {
         while (left > 0) {
@@ -136,9 +144,14 @@ import java.time.YearMonth
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
             Panel(gap = 2.dp) { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Note(if (q.isQa) "どう答える？" else if (q.e2j) "日本語にすると？" else "英語で言うと？")
-                Text(q.prompt, fontSize = if (sentence) 24.sp else 32.sp, lineHeight = if (sentence) 32.sp else 40.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Navy)
-                if (q.e2j || done) Speak(m, q.entry.en)
+                Note(if (spell != null) "英語でどう書く？" else if (q.isQa) "どう答える？" else if (q.e2j) "日本語にすると？" else "英語で言うと？")
+                Text(if (spell != null) q.entry.spellPrompt else q.prompt, fontSize = if (sentence) 24.sp else 32.sp, lineHeight = if (sentence) 32.sp else 40.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Navy)
+                if (spell != null) {
+                    if (done) Text(q.entry.en, fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = (if (quiz.ok) Good else Bad).fg)
+                    else Slots(q.entry.en, typed, spell.hint)
+                    if (notice.isNotEmpty() && !done) Text(notice, color = Bad.fg, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                }
+                if (q.e2j || done || spell?.listen == true) Speak(m, q.entry.en)
             } }
             q.choices.forEachIndexed { i, c ->
                 val right = c.en == q.entry.en
@@ -151,7 +164,7 @@ import java.time.YearMonth
             }
         }
         if (done) {
-            val ok = quiz.chosen!!.let { it >= 0 && q.choices[it].en == q.entry.en }
+            val ok = quiz.ok
             val t = if (ok) Good else Bad
             val shape = RoundedCornerShape(14.dp)
             Row(
@@ -160,12 +173,27 @@ import java.time.YearMonth
             ) {
                 Art(if (ok) Pic.CORRECT else Pic.WRONG, 32.dp)
                 Text(
-                    (if (ok) "正解！ " else if (quiz.chosen == -2) "時間切れ " else "不正解 ") +
-                        if (sentence) "\n${q.entry.en}\n${q.entry.body}" else "${q.entry.en} ＝ ${q.entry.ja}",
+                    (if (ok) "正解！ " else if (quiz.lucky) "不正解にしました " else if (quiz.chosen == -2) "時間切れ " else "不正解 ") +
+                        if (sentence) "\n${q.entry.en}\n${q.entry.body}" else "${q.entry.en} ＝ ${q.entry.ja}" +
+                            if (!ok && !quiz.lucky && quiz.typed.isNotEmpty()) "\nあなたの答え: ${quiz.typed}" else "",
                     Modifier.weight(1f), color = t.fg, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                 )
             }
+            if (ok) Sub("たまたま正解 → 不正解にする") { m.toggleLucky() }
+            else if (quiz.lucky) Sub("やっぱり正解にする") { m.toggleLucky() }
             Big(if (quiz.index + 1 == quiz.questions.size) "結果を見る" else "次へ") { m.next() }
+        } else if (spell != null) {
+            Keyboard({ if (typed.length < if (spell.hint == Hint.NONE) 20 else target.length) typed += it }) { if (typed.length > start.length) typed = typed.dropLast(1) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) { Sub("わからない") { m.answer(-1) } }
+                Box(Modifier.weight(1f)) {
+                    Big("答え合わせ", enabled = typed.isNotEmpty() && (spell.hint == Hint.NONE || typed.length == target.length)) {
+                        val other = Logic.otherWord(q.entry, typed, m.all)
+                        if (other == null) m.answerSpell(typed)
+                        else { notice = "${other.en} も同じ意味ですが、ここでは別の単語です"; typed = start }
+                    }
+                }
+            }
         } else Sub("わからない") { m.answer(-1) }
     }
 }
@@ -188,7 +216,7 @@ import java.time.YearMonth
         val again = quiz.isDaily && !m.passedToday
         if (again) Big("もう一度挑戦する", Pic.TEST) { m.startDaily() }
         if (quiz.missed.isNotEmpty()) {
-            val f = { m.start("間違いの復習", quiz.missed.shuffled(), m.settings.dir) }
+            val f = m::review
             if (again) Sub("間違いだけ復習", Pic.RETRY, f) else Big("間違いだけ復習", Pic.RETRY, onClick = f)
         }
         Sub("ホームへ") { m.home() }
@@ -280,6 +308,8 @@ internal val counts = listOf(10, 20, 30, 50, 100).map { it to "${it}問" }
                         val a = m.all.filter { it.level == g && it.kind == k }
                         if (a.isNotEmpty()) Text("${k.label} ${a.count { m.stats[it.en]?.learned == true }}/${a.size}")
                     }
+                    val a = m.all.filter { it.level == g && it.canSpell }
+                    Text("スペル ${a.count { m.stats[it.spellKey]?.learned == true }}/${a.size}")
                 }
             }
             Note("3回続けて正解したもの")
@@ -347,7 +377,7 @@ internal fun <T> Set<T>.toggle(v: T) = if (v !in this) this + v else if (size > 
         }
         Panel {
         Heading("すべてのテスト")
-        Choice("1問の制限時間", listOf(0, 5, 10, 15, 20, 30, 60).map { it to if (it == 0) "なし" else "${it}秒" }, { it == s.limit }) { m.update(s.copy(limit = it)) }
+        Choice("1問の制限時間（スペルテストは2倍）", listOf(0, 5, 10, 15, 20, 30, 60).map { it to if (it == 0) "なし" else "${it}秒" }, { it == s.limit }) { m.update(s.copy(limit = it)) }
         Choice("正解・不正解の音", listOf(true to "あり", false to "なし"), { it == s.sound }) { m.update(s.copy(sound = it)) }
         Choice("英語を自動で読み上げる", listOf(true to "あり", false to "なし"), { it == s.voice }) { m.update(s.copy(voice = it)) }
         if (!m.voiceReady) {

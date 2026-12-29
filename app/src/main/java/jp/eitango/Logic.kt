@@ -9,6 +9,12 @@ data class Entry(val en: String, val ja: String, val level: Int, val pos: String
     val kind = when (pos) { "熟語" -> Kind.IDIOM; "文" -> Kind.SENTENCE; "応答" -> Kind.QA; else -> Kind.WORD }
     /** 文を扱う問題。選択肢は同じ組の中から選ぶ */
     val isLong get() = kind == Kind.SENTENCE || kind == Kind.QA
+    /** スペルテストに出せる語か */
+    val canSpell get() = kind == Kind.WORD && Logic.letters(en).length >= 2
+    /** スペルの成績は、意味の成績とは別に数える */
+    val spellKey get() = "spell:$en"
+    /** スペルテストの問題文。「(born)」のような英語入りの注は、答えが見えてしまうので除く */
+    val spellPrompt get() = ja.replace(Regex("\\([^)]*[A-Za-z][^)]*\\)"), "")
     val body get() = if (kind == Kind.QA) "→ $answer\n$ja" else ja
 
     /** 意味を1つずつに分けたもの。同じ意味の語を選択肢に並べないために使う */
@@ -34,6 +40,11 @@ data class Stat(val correct: Int = 0, val wrong: Int = 0, val streak: Int = 0, v
 }
 
 enum class Dir(val label: String) { E2J("英語→日本語"), J2E("日本語→英語"), MIX("両方") }
+
+enum class Hint(val label: String) { NONE("なし"), COUNT("文字数"), FIRST("文字数と最初の文字") }
+
+/** スペルテストの出し方。listen=先に発音を聞く */
+data class Spell(val listen: Boolean, val hint: Hint)
 
 data class Question(val entry: Entry, val e2j: Boolean, val choices: List<Entry>) {
     val prompt get() = if (e2j) entry.en else entry.ja
@@ -63,6 +74,20 @@ object Logic {
 
     /** 読み上げ用に「〜」などの記号を除く */
     fun speech(en: String) = en.replace("〜", " ").replace("...", " ").replace(Regex("\\(.*?\\)"), "").replace(Regex(" +"), " ").trim()
+
+    /** つづりとして打つ文字。大文字・小文字と、空白や記号は問わない */
+    fun letters(en: String) = en.filter { it.isLetter() }.lowercase()
+
+    /** 打った文字を元の語の形に当てはめる。例: ice cream に "ice" → "ice _____" */
+    fun slots(en: String, typed: String): String {
+        var i = 0
+        return en.map { c -> if (c.isLetter()) typed.getOrNull(i++)?.let { if (c.isUpperCase()) it.uppercaseChar() else it } ?: '_' else c }.joinToString("")
+    }
+
+    /** 問題とは別の語だが、同じ意味がある語を打ったとき、その語を返す */
+    fun otherWord(e: Entry, typed: String, all: List<Entry>): Entry? =
+        if (typed == letters(e.en)) null
+        else all.firstOrNull { it.canSpell && letters(it.en) == typed && it.meanings.any { m -> m in e.meanings } }
 
     fun passLine(total: Int, percent: Int) = (total * percent + 99) / 100
 
