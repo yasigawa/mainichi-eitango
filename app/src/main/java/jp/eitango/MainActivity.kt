@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
                             Screen.QUIZ -> QuizScreen(model)
                             Screen.RESULT -> ResultScreen(model)
                             Screen.PRACTICE -> PracticeScreen(model)
+                            Screen.SPELL -> SpellScreen(model)
                             Screen.RECORD -> RecordScreen(model)
                             Screen.WEAK -> WeakScreen(model)
                             Screen.NOTEBOOK -> NotebookScreen(model)
