@@ -47,9 +47,14 @@ data class Quiz(
     val ok: Boolean = false,
     /** スペルテストで打った答え */
     val typed: String = "",
+    /** たまたまの正解なので、不正解として数えることにした */
+    val lucky: Boolean = false,
+    /** 今の問題に答える前の成績 */
+    val before: Stat = Stat(),
 ) {
     val isDaily get() = kind == Session.DAILY
     val current get() = questions[index]
+    val statKey get() = current.entry.let { if (spell != null) it.spellKey else it.en }
 }
 
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -183,15 +188,30 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val q = quiz ?: return
         if (q.chosen != null) return
         val e = q.current.entry
-        val key = if (q.spell != null) e.spellKey else e.en
-        val s = (stats[key] ?: Stat()).answered(ok, System.currentTimeMillis())
+        val before = stats[q.statKey] ?: Stat()
         play(if (ok) R.raw.correct else R.raw.wrong)
-        store.saveStat(key, s)
-        stats = stats + (key to s)
+        saveStat(q.statKey, before.answered(ok, System.currentTimeMillis()))
         if (settings.voice) {
             if (q.current.isQa) speak(e.answer, after = true) else if (!q.current.e2j) speak(e.en, after = true)
         }
-        quiz = q.copy(chosen = chosen, ok = ok, typed = typed, correct = q.correct + if (ok) 1 else 0, missed = if (ok) q.missed else q.missed + e)
+        quiz = q.copy(chosen = chosen, ok = ok, typed = typed, lucky = false, before = before, correct = q.correct + if (ok) 1 else 0, missed = if (ok) q.missed else q.missed + e)
+    }
+
+    private fun saveStat(key: String, s: Stat) {
+        store.saveStat(key, s)
+        stats = stats + (key to s)
+    }
+
+    /** たまたまの正解を不正解として数え直す。もう一度呼ぶと正解に戻る */
+    fun toggleLucky() {
+        val q = quiz ?: return
+        if (q.chosen == null || !q.ok && !q.lucky) return
+        val ok = q.lucky
+        saveStat(q.statKey, q.before.answered(ok, System.currentTimeMillis()))
+        quiz = q.copy(
+            ok = ok, lucky = !ok, correct = q.correct + if (ok) 1 else -1,
+            missed = if (ok) q.missed.dropLast(1) else q.missed + q.current.entry,
+        )
     }
 
     fun next() {
