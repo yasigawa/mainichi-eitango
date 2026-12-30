@@ -174,13 +174,18 @@ import java.time.YearMonth
                 Art(if (ok) Pic.CORRECT else Pic.WRONG, 32.dp)
                 Text(
                     (if (ok) "正解！ " else if (quiz.lucky) "不正解にしました " else if (quiz.chosen == -2) "時間切れ " else "不正解 ") +
-                        if (sentence) "\n${q.entry.en}\n${q.entry.body}" else "${q.entry.en} ＝ ${q.entry.ja}" +
-                            if (!ok && !quiz.lucky && quiz.typed.isNotEmpty()) "\nあなたの答え: ${quiz.typed}" else "",
+                        (if (sentence) "\n${q.entry.en}\n${q.entry.body}" else "${q.entry.en} ＝ ${q.entry.ja}") +
+                        (if (!ok && !quiz.lucky && quiz.typed.isNotEmpty()) "\nあなたの答え: ${quiz.typed}" else "") +
+                        (if (quiz.known) "\n覚えた！ 次は30日後" else ""),
                     Modifier.weight(1f), color = t.fg, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                 )
             }
-            if (ok) Sub("たまたま正解 → 不正解にする") { m.toggleLucky() }
+            if (quiz.known) Sub("「覚えた」を取り消す") { m.toggleKnown() }
             else if (quiz.lucky) Sub("やっぱり正解にする") { m.toggleLucky() }
+            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Sub("覚えた", Pic.LEARNED) { m.toggleKnown() } }
+                if (ok) Box(Modifier.weight(1f)) { Sub("不正解にする") { m.toggleLucky() } }
+            }
             Big(if (quiz.index + 1 == quiz.questions.size) "結果を見る" else "次へ") { m.next() }
         } else if (spell != null) {
             Keyboard({ if (typed.length < if (spell.hint == Hint.NONE) 20 else target.length) typed += it }) { if (typed.length > start.length) typed = typed.dropLast(1) }

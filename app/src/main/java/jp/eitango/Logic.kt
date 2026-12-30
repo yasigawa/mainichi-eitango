@@ -40,7 +40,9 @@ data class Stat(val correct: Int = 0, val wrong: Int = 0, val streak: Int = 0, v
             now,
         )
     }
-    companion object { const val GRADUATE = 3 }
+    /** 自分で「覚えた」にしたとき。苦手から外し、次に出るのを30日後にする */
+    fun known() = copy(streak = maxOf(streak, KNOWN), weak = false)
+    companion object { const val GRADUATE = 3; const val KNOWN = 5 }
 }
 
 enum class Dir(val label: String) { E2J("英語→日本語"), J2E("日本語→英語"), MIX("両方") }

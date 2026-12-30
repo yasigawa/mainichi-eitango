@@ -139,6 +139,19 @@ class LogicTest {
         }
     }
 
+    @Test fun knownWordsRestThirtyDays() {
+        for (s in listOf(Stat().answered(true, ago(0)), Stat(weak = true, wrong = 3).answered(false, ago(0)))) {
+            val k = s.known()
+            assertTrue(k.learned && !k.weak)
+            assertEquals(s.correct to s.wrong, k.correct to k.wrong)
+            assertFalse(Logic.isDue(k, today.plusDays(29)))
+            assertTrue(Logic.isDue(k, today.plusDays(30)))
+            // あとで間違えたら、また苦手に戻る
+            assertTrue(k.answered(false, ago(0)).let { it.weak && !it.learned })
+        }
+        assertEquals(9, Stat(streak = 9).known().streak)
+    }
+
     @Test fun dailyFillsWhenShort() {
         assertEquals(20, Logic.daily(all, emptyMap(), 20, today, Random(4)).toSet().size)
         // 初めての語も時期が来た語もないときは、前に出たのが古い語から出す
