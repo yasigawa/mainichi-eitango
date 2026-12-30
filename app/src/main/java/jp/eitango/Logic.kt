@@ -1,5 +1,9 @@
 package jp.eitango
 
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlin.random.Random
 
 enum class Kind(val label: String) { WORD("単語"), IDIOM("熟語"), SENTENCE("文"), QA("英問英答") }
@@ -106,16 +110,29 @@ object Logic {
         return Question(e, e2j, (picks + e).shuffled(rnd))
     }
 
-    /** 今日のテスト: 苦手3割・復習4割・新出3割。足りない分はほかから補う。avoid は直前のテストの語 */
-    fun daily(pool: List<Entry>, stats: Map<String, Stat>, n: Int, avoid: Set<String>, rnd: Random): List<Entry> {
-        val (old, fresh) = pool.shuffled(rnd).partition { it.en in avoid }
-        fun st(e: Entry) = stats[e.en]
-        val weak = fresh.filter { st(it)?.weak == true }.sortedBy { st(it)!!.lastSeen }
-        val review = fresh.filter { st(it)?.weak == false }.sortedBy { st(it)!!.lastSeen }
-        val new = fresh.filter { st(it) == null }.sortedBy { it.level }
-        val nWeak = n * 3 / 10
-        val nReview = n * 4 / 10
-        val first = weak.take(nWeak) + review.take(nReview) + new.take(n - nWeak - nReview)
-        return (first + new + review + weak + old).distinct().take(n).shuffled(rnd)
+    /** 次に出すまでの日数。続けて正解した回数が多いほど長くする */
+    fun interval(streak: Int) = when (streak) { 0, 1 -> 1; 2 -> 3; 3 -> 7; 4 -> 14; else -> 30 }
+
+    private fun daysSince(s: Stat, today: LocalDate) =
+        ChronoUnit.DAYS.between(Instant.ofEpochMilli(s.lastSeen).atZone(ZoneId.systemDefault()).toLocalDate(), today)
+
+    fun isDue(s: Stat, today: LocalDate) = daysSince(s, today) >= interval(s.streak)
+
+    /** 初めての語を、どの学年からも同じくらい出るように並べる */
+    private fun mixLevels(words: List<Entry>, rnd: Random) =
+        words.groupBy { it.level }.values.shuffled(rnd).flatMap { it.withIndex() }.sortedBy { it.index }.map { it.value }
+
+    /**
+     * 今日のテスト: 初めての語を半分、残りは出す時期が来た苦手（3割まで）と復習。
+     * 足りない分は、初めての語、時期が来た語、まだ時期でない語（前に出たのが古い順）で補う
+     */
+    fun daily(pool: List<Entry>, stats: Map<String, Stat>, n: Int, today: LocalDate, rnd: Random): List<Entry> {
+        val (seen, fresh) = pool.shuffled(rnd).partition { it.en in stats }
+        fun st(e: Entry) = stats.getValue(e.en)
+        val (due, early) = seen.sortedBy { st(it).lastSeen }.partition { isDue(st(it), today) }
+        val (weak, review) = due.partition { st(it).weak }
+        val new = mixLevels(fresh, rnd)
+        val again = weak.take(n * 3 / 10).let { it + review.take(n / 2 - it.size) }
+        return (again + new.take(n - again.size) + due + early).distinct().take(n).shuffled(rnd)
     }
 }

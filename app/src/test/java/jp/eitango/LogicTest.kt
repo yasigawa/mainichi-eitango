@@ -3,6 +3,8 @@ package jp.eitango
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.random.Random
 
 class LogicTest {
@@ -68,9 +70,9 @@ class LogicTest {
 
     @Test fun hundredQuestions() {
         val pool = all.filter { it.level == 2 }
-        assertEquals(100, Logic.daily(pool, emptyMap(), 100, emptySet(), Random(6)).toSet().size)
+        assertEquals(100, Logic.daily(pool, emptyMap(), 100, today, Random(6)).toSet().size)
         val s = all.filter { it.kind == Kind.SENTENCE }
-        assertEquals(100, Logic.daily(s, emptyMap(), 100, emptySet(), Random(7)).toSet().size)
+        assertEquals(100, Logic.daily(s, emptyMap(), 100, today, Random(7)).toSet().size)
         assertEquals(80, Logic.passLine(100, 80))
     }
 
@@ -107,21 +109,63 @@ class LogicTest {
         assertFalse(Stat().answered(true, 1).weak)
     }
 
+    private val today = LocalDate.of(2026, 12, 30)
+    private fun ago(days: Long) = today.minusDays(days).atTime(20, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
     @Test fun dailyMix() {
-        val st = all.take(30).associate { it.en to Stat(weak = true, wrong = 1) } +
-            all.drop(30).take(30).associate { it.en to Stat(correct = 1, streak = 1) }
-        val d = Logic.daily(all, st, 20, emptySet(), Random(2))
+        val st = all.take(30).associate { it.en to Stat(weak = true, wrong = 1, lastSeen = ago(1)) } +
+            all.drop(30).take(30).associate { it.en to Stat(correct = 1, streak = 1, lastSeen = ago(1)) }
+        val d = Logic.daily(all, st, 20, today, Random(2))
         assertEquals(20, d.toSet().size)
         assertEquals(6, d.count { st[it.en]?.weak == true })
-        assertEquals(8, d.count { st[it.en]?.weak == false })
-        assertEquals(6, d.count { st[it.en] == null })
-        val retry = Logic.daily(all, st, 20, d.map { it.en }.toSet(), Random(3))
-        assertTrue(retry.none { it in d })
+        assertEquals(4, d.count { st[it.en]?.weak == false })
+        assertEquals(10, d.count { it.en !in st })
+        // 同じ日にもう一度受けても、今日出た語は出ない
+        val done = st + d.associate { it.en to Stat(wrong = 1, weak = true, lastSeen = ago(0)) }
+        assertTrue(Logic.daily(all, done, 20, today, Random(3)).none { it in d })
+    }
+
+    @Test fun newWordsComeFromAllGrades() {
+        val pool = all.filter { it.level <= 3 }
+        val d = Logic.daily(pool, emptyMap(), 20, today, Random(8))
+        for (g in 1..3) assertTrue(d.count { it.level == g } in 6..7)
+        assertTrue(Logic.daily(pool.filter { it.level == 2 }, emptyMap(), 20, today, Random(8)).all { it.level == 2 })
+    }
+
+    @Test fun intervalGrows() {
+        for ((streak, days) in listOf(0 to 1L, 1 to 1L, 2 to 3L, 3 to 7L, 4 to 14L, 5 to 30L, 9 to 30L)) {
+            assertFalse(Logic.isDue(Stat(streak = streak, lastSeen = ago(days - 1)), today))
+            assertTrue(Logic.isDue(Stat(streak = streak, lastSeen = ago(days)), today))
+        }
     }
 
     @Test fun dailyFillsWhenShort() {
-        assertEquals(20, Logic.daily(all, emptyMap(), 20, emptySet(), Random(4)).toSet().size)
+        assertEquals(20, Logic.daily(all, emptyMap(), 20, today, Random(4)).toSet().size)
+        // 初めての語も時期が来た語もないときは、前に出たのが古い語から出す
         val few = all.take(22)
-        assertEquals(20, Logic.daily(few, emptyMap(), 20, few.take(20).map { it.en }.toSet(), Random(5)).toSet().size)
+        val st = few.mapIndexed { i, e -> e.en to Stat(correct = 9, streak = 9, lastSeen = ago(if (i < 2) 0 else 5)) }.toMap()
+        assertEquals(few.drop(2).toSet(), Logic.daily(few, st, 20, today, Random(5)).toSet())
+    }
+
+    /** 1日1回を30日続けたときの出方 */
+    @Test fun thirtyDays() {
+        val pool = all.filter { it.level <= 3 && (it.kind == Kind.WORD || it.kind == Kind.IDIOM) }
+        for (rate in listOf(0.7, 0.9)) {
+            val rnd = Random(9)
+            val st = mutableMapOf<String, Stat>()
+            var early = 0
+            for (i in 29L downTo 0) {
+                val day = today.minusDays(i)
+                val d = Logic.daily(pool, st, 20, day, rnd)
+                assertEquals(20, d.toSet().size)
+                assertTrue(d.count { it.en in st } <= 10)
+                early += d.count { e -> st[e.en]?.let { !Logic.isDue(it, day) } == true }
+                for (e in d) st[e.en] = (st[e.en] ?: Stat()).answered(rnd.nextDouble() < rate, ago(i))
+            }
+            val levels = (1..3).map { g -> pool.count { it.level == g && it.en in st } }
+            println("30days rate=$rate kinds=${st.size} levels=$levels learned=${st.values.count { it.learned }}")
+            assertEquals(0, early)
+            assertTrue(st.size >= 300 && levels.max() - levels.min() <= 30)
+        }
     }
 }
