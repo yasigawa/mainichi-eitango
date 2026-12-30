@@ -143,10 +143,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun startDaily() {
         refreshDate()
-        val avoid = store.get("last_daily")?.split("\n")?.toSet() ?: emptySet()
-        val words = Logic.daily(dailyPool, stats, settings.count, avoid, Random)
-        store.set("last_daily", words.joinToString("\n") { it.en })
-        start(Session.DAILY, words, settings.dir)
+        start(Session.DAILY, Logic.daily(dailyPool, stats, settings.count, today, Random), settings.dir)
     }
 
     fun start(kind: String, words: List<Entry>, dir: Dir) {
