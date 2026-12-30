@@ -49,6 +49,8 @@ data class Quiz(
     val typed: String = "",
     /** たまたまの正解なので、不正解として数えることにした */
     val lucky: Boolean = false,
+    /** 自分で「覚えた」にした */
+    val known: Boolean = false,
     /** 今の問題に答える前の成績 */
     val before: Stat = Stat(),
 ) {
@@ -191,7 +193,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (settings.voice) {
             if (q.current.isQa) speak(e.answer, after = true) else if (!q.current.e2j) speak(e.en, after = true)
         }
-        quiz = q.copy(chosen = chosen, ok = ok, typed = typed, lucky = false, before = before, correct = q.correct + if (ok) 1 else 0, missed = if (ok) q.missed else q.missed + e)
+        quiz = q.copy(chosen = chosen, ok = ok, typed = typed, lucky = false, known = false, before = before, correct = q.correct + if (ok) 1 else 0, missed = if (ok) q.missed else q.missed + e)
     }
 
     private fun saveStat(key: String, s: Stat) {
@@ -202,13 +204,22 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** たまたまの正解を不正解として数え直す。もう一度呼ぶと正解に戻る */
     fun toggleLucky() {
         val q = quiz ?: return
-        if (q.chosen == null || !q.ok && !q.lucky) return
+        if (q.chosen == null || q.known || !q.ok && !q.lucky) return
         val ok = q.lucky
         saveStat(q.statKey, q.before.answered(ok, System.currentTimeMillis()))
         quiz = q.copy(
             ok = ok, lucky = !ok, correct = q.correct + if (ok) 1 else -1,
             missed = if (ok) q.missed.dropLast(1) else q.missed + q.current.entry,
         )
+    }
+
+    /** 覚えた語にする。点数は変えない。もう一度呼ぶと取り消す */
+    fun toggleKnown() {
+        val q = quiz ?: return
+        if (q.chosen == null || q.lucky) return
+        val s = q.before.answered(q.ok, System.currentTimeMillis())
+        saveStat(q.statKey, if (q.known) s else s.known())
+        quiz = q.copy(known = !q.known)
     }
 
     fun next() {
