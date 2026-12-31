@@ -5,3 +5,8 @@ local.properties
 .idea/
 # 絵の元データ（大きいので載せない。縮めたものが assets/pic にある）
 画面キャプチャ/新画面サンプル/mainichi_eitango_images_25*
+# 公開用の鍵とパスワード。絶対に載せない
+keystore.properties
+*.jks
+*.keystore
+*.aab

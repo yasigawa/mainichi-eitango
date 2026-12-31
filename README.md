@@ -28,6 +28,8 @@ JDK 17 と Android SDK が必要です。フォルダ名に日本語があると
 .\gradlew testDebugUnitTest assembleDebug "-PoutDir=C:/tmp/eitango-build"
 ```
 
+Google Play で公開するときは、[公開準備/手順.md](公開準備/手順.md) を見てください。
+
 ## ほかのアプリの指示書
 
 このアプリを土台に、別のアプリを作るための資料です。

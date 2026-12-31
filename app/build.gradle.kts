@@ -1,17 +1,35 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+// 公開用の署名。鍵とパスワードは人に見せないものなので、ここには書かず keystore.properties から読む（公開準備/手順.md）
+val signing = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
+    Properties().apply { f.reader().use { load(it) } }
+}
 android {
     namespace = "jp.eitango"
-    compileSdk = 34
+    compileSdk = 36
     defaultConfig {
         applicationId = "jp.eitango"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 8
-        versionName = "1.7"
+        targetSdk = 36
+        versionCode = 9
+        versionName = "1.8"
+    }
+    signingConfigs {
+        if (signing != null) create("release") {
+            storeFile = file(signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("password")
+            keyAlias = signing.getProperty("keyAlias")
+            keyPassword = signing.getProperty("password")
+        }
+    }
+    buildTypes {
+        // 鍵がないときは、署名なしで作る
+        release { signingConfig = signingConfigs.findByName("release") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
